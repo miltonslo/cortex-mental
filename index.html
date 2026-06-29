@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORTEX · Mental Performance OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  :root,[data-theme="dark"]{
+    --bg:#080B0F;--header:rgba(8,11,15,0.88);--surface:#111821;--inset:#0C1219;--surface3:#18222D;
+    --border:#1E2A36;--border2:#273543;--border3:#172029;
+    --text:#EAF1F8;--text2:#BFCAD6;--dim:#7E8A98;--faint:#515D6B;--ghost:#36414E;
+    --good:#3FD68B;--warn:#FFC24B;--bad:#FF6B5C;
+    --accent:#16E0C0;--accent-ink:#16E0C0;--accent2:#5B8CFF;
+    --danger-bg:#15100E;--danger-bd:#43241F;--danger-tx:#FF8C7E;--danger-body:#E8D2CE;
+  }
+  [data-theme="light"]{
+    --bg:#EEF2F1;--header:rgba(238,242,241,0.86);--surface:#FFFFFF;--inset:#F4F7F6;--surface3:#E7EDEC;
+    --border:#DCE3E2;--border2:#CCD5D4;--border3:#E7EDEC;
+    --text:#0E1418;--text2:#34404A;--dim:#62707C;--faint:#94A1AC;--ghost:#C0CBD2;
+    --good:#159A5E;--warn:#B97F12;--bad:#D9483A;
+    --accent:#0BA691;--accent-ink:#0BA691;--accent2:#3B6BE6;
+    --danger-bg:#FBEDEB;--danger-bd:#F1C7C1;--danger-tx:#BE3527;--danger-body:#7A3A33;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Archivo',sans-serif;-webkit-font-smoothing:antialiased;transition:background .25s;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  .nrail::-webkit-scrollbar{height:0;}
+  @keyframes livepulse{0%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.7);}100%{opacity:1;transform:scale(1);}}
+  [data-hb]:hover{border-color:var(--border2)!important;}
+  [data-hr]:hover{background:var(--surface3)!important;}
+  [data-ht]:hover{color:var(--text2)!important;}
+  [data-hi]:hover{background:var(--inset)!important;}
+  [data-ho]:hover{opacity:0.9!important;}
+  [data-e]{outline:none;cursor:text;border-radius:4px;transition:box-shadow .1s,background .1s;}
+  [data-e]:hover{box-shadow:inset 0 -1px 0 var(--border2);}
+  [data-e]:focus{box-shadow:inset 0 -2px 0 var(--accent-ink);background:color-mix(in srgb,var(--accent) 8%,transparent);}
+  [data-e][data-ph]:empty:before{content:attr(data-ph);color:var(--faint);font-weight:400;font-style:italic;}
+  .del{cursor:pointer;color:var(--faint);font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;flex:none;padding:0 5px;border-radius:5px;line-height:1.4;}
+  .del:hover{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);}
+  .addbtn{cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.06em;color:var(--accent-ink);padding:8px 12px;border:1px dashed var(--border2);border-radius:9px;width:fit-content;background:transparent;}
+  .addbtn:hover{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 8%,transparent);}
+  .cyc{cursor:pointer;user-select:none;}
+  .btn{cursor:pointer;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;letter-spacing:0.06em;border-radius:9px;padding:9px 14px;border:1px solid var(--border2);background:var(--inset);color:var(--text2);}
+  .btn:hover{border-color:var(--accent-ink);color:var(--text);}
+  .btn-p{background:var(--accent);color:#06100D;border-color:var(--accent);}
+  .btn-p:hover{opacity:.9;color:#06100D;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+"use strict";
+const SKEY='cortex.v1';
+
+const DEFAULT={
+  screen:'today', theme:'dark', insightIdx:0,
+  athlete:{name:'Mara Nadal', sport:'TENNIS · U18 SINGLES', initials:'MN', streak:12, level:'Competitive'},
+  check:{mood:7, energy:6, pressure:5},
+  insights:[
+    {tag:'PATTERN',title:'Your focus drops in third sets — and it’s predictable.',body:'Across your last 6 match logs, focus self-ratings fall ~30% after the 90-minute mark. It correlates with skipped between-point routines, not fitness.',tip:'Today: run the “Reset Routine” module and rehearse a 4-step between-point ritual you can trigger when tired.',module:'Between-Point Reset'},
+    {tag:'WIN',title:'Confidence is trending up two weeks straight.',body:'Your post-match confidence ratings rose from 5.2 to 7.1 average. The common thread: you journaled within an hour of finishing.',tip:'Keep the post-match log inside 60 minutes — that’s your highest-signal habit right now.',module:'Confidence Anchors'},
+    {tag:'RISK',title:'Pressure spikes on serve at break points.',body:'You flagged “tight on serve” in 4 of 5 recent logs, all at break points. This is a cue-specific pattern, very trainable.',tip:'Do the “Pressure as Fuel” module and build a pre-serve breath cue for high-stakes points.',module:'Pressure as Fuel'}
+  ],
+  modules:[
+    {id:'m1',cat:'FOCUS',catTok:'--accent2',title:'Between-Point Reset',mins:6,desc:'A 4-step ritual to recover attention in the ~20 seconds between points.',progress:60},
+    {id:'m2',cat:'PRESSURE',catTok:'--warn',title:'Pressure as Fuel',mins:8,desc:'Reframe physical arousal as readiness and build a pre-serve breath cue.',progress:25},
+    {id:'m3',cat:'CONFIDENCE',catTok:'--accent',title:'Confidence Anchors',mins:5,desc:'Build repeatable cues that recall your best self under stress.',progress:100},
+    {id:'m4',cat:'RESILIENCE',catTok:'--good',title:'Bounce-Back Protocol',mins:7,desc:'Shorten the recovery window after errors and bad calls.',progress:0},
+    {id:'m5',cat:'FOCUS',catTok:'--accent2',title:'Narrow vs Wide Attention',mins:6,desc:'Train shifting between broad awareness and single-target focus.',progress:40},
+    {id:'m6',cat:'MOTIVATION',catTok:'--bad',title:'Why Before How',mins:5,desc:'Reconnect daily training to the reason you compete.',progress:0}
+  ],
+  matchSel:'x1',
+  matches:[
+    {id:'x1',type:'MATCH',date:'Sat, Jun 21, 2026',opponent:'vs. K. Alvarez',result:'W',score:'6-4 3-6 7-5',mood:'Gritty',moodTok:'--good',focus:6,pressure:8,confidence:7,shared:true,
+      wentWell:['Held serve at 5-5 in the third under real pressure','Reset routine kept me present after losing set two'],
+      toImprove:['Rushed first serves when nervous','Let one bad call live in my head for 3 games'],
+      notes:'Long, scrappy win. The match turned when I slowed everything down between points in the third. Note for next time: my body felt fine — the wobble was 100% mental and tied to break points.'},
+    {id:'x2',type:'PRACTICE',date:'Thu, Jun 19, 2026',opponent:'Serve + return blocks',result:'—',score:'90 min',mood:'Locked in',moodTok:'--accent',focus:8,pressure:3,confidence:8,shared:false,
+      wentWell:['Stayed with the breath cue on every serve','High focus the entire session'],
+      toImprove:['Need to test the cue when actually tired'],
+      notes:'Best practice in a while. Pressure was low so the real question is whether the routine survives a tight match.'},
+    {id:'x3',type:'MATCH',date:'Sun, Jun 15, 2026',opponent:'vs. R. Devi',result:'L',score:'4-6 4-6',mood:'Flat',moodTok:'--warn',focus:5,pressure:6,confidence:4,shared:true,
+      wentWell:['Did not tank — competed to the last point'],
+      toImprove:['Energy never showed up','Skipped my warm-up routine and it cost me the first four games'],
+      notes:'Lost the match before it started — arrived late, rushed, no routine. Lesson logged: the pre-match ritual is non-negotiable.'}
+  ],
+  profile:[
+    {label:'Confidence',score:71,tok:'--accent'},
+    {label:'Focus',score:64,tok:'--accent2'},
+    {label:'Composure',score:58,tok:'--warn'},
+    {label:'Resilience',score:69,tok:'--good'},
+    {label:'Motivation',score:82,tok:'--bad'},
+    {label:'Routine',score:55,tok:'--accent'}
+  ],
+  trends:{
+    focus:[{d:'W1',v:5.5},{d:'W2',v:6.0},{d:'W3',v:5.8},{d:'W4',v:6.6},{d:'W5',v:6.2},{d:'W6',v:7.0}],
+    confidence:[{d:'W1',v:5.0},{d:'W2',v:5.4},{d:'W3',v:5.9},{d:'W4',v:6.3},{d:'W5',v:6.8},{d:'W6',v:7.1}],
+    pressure:[{d:'W1',v:7.2},{d:'W2',v:6.8},{d:'W3',v:7.0},{d:'W4',v:6.1},{d:'W5',v:6.4},{d:'W6',v:5.6}]
+  },
+  roster:[
+    {initials:'MN',name:'Mara Nadal',status:'good',trend:'↑ confidence',flag:''},
+    {initials:'JT',name:'Jonah Tran',status:'risk',trend:'↓ focus 3 wks',flag:'Possible burnout — load + sleep flags rising'},
+    {initials:'AS',name:'Aisha Sow',status:'good',trend:'↑ resilience',flag:''},
+    {initials:'DV',name:'Diego Vega',status:'watch',trend:'flat motivation',flag:'Skipped 2 weeks of logs'},
+    {initials:'EL',name:'Emma Lund',status:'good',trend:'steady',flag:''},
+    {initials:'PK',name:'Priya Kaur',status:'risk',trend:'↓ composure',flag:'Pressure spikes at break points — recommend Pressure module'}
+  ],
+  teamTrends:[
+    {label:'TEAM FOCUS',value:'6.4',sub:'/ 10',color:'var(--accent2)',note:'↑ 0.4 vs last month'},
+    {label:'TEAM PRESSURE',value:'6.1',sub:'/ 10',color:'var(--warn)',note:'spikes around tournaments'},
+    {label:'LOGS / WEEK',value:'83',sub:'%',color:'var(--good)',note:'roster completion rate'},
+    {label:'AT-RISK FLAGS',value:'2',sub:'athletes',color:'var(--bad)',note:'review this week'}
+  ],
+  coach:{initials:'TK',name:'Dr. Tess Rivera',role:'Sport Psychologist',tag:'MENTAL PERFORMANCE'}
+};
+
+const ACCENT='#16E0C0';
+const num=x=>{const n=parseFloat(x);return isNaN(n)?0:n;};
+function shade(hex,amt){const h=(hex||'#16E0C0').replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);const f=x=>Math.round(x*(1-amt)).toString(16).padStart(2,'0');return '#'+f(r)+f(g)+f(b);}
+function load(){try{const s=localStorage.getItem(SKEY);if(s)return JSON.parse(s);}catch(e){}return null;}
+let state=load()||structuredClone(DEFAULT);
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(state));}catch(e){}}
+function getPath(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o);}
+function setPath(o,p,v){const ks=p.split('.');const last=ks.pop();const t=ks.reduce((a,k)=>a[k],o);if(t)t[last]=v;}
+const selMatch=()=>state.matches.find(m=>m.id===state.matchSel)||state.matches[0];
+const mIdx=()=>{const i=state.matches.findIndex(m=>m.id===state.matchSel);return i<0?0:i;};
+
+const TMPL={
+  module:{id:'',cat:'FOCUS',catTok:'--accent2',title:'New module',mins:5,desc:'',progress:0},
+  match:{id:'',type:'MATCH',date:'',opponent:'',result:'—',score:'',mood:'',moodTok:'--dim',focus:5,pressure:5,confidence:5,shared:false,wentWell:[],toImprove:[],notes:''},
+  profile:{label:'New skill',score:50,tok:'--accent'},
+  insight:{tag:'PATTERN',title:'New insight',body:'',tip:'',module:''},
+  roster:{initials:'',name:'New athlete',status:'good',trend:'',flag:''},
+  teamTrend:{label:'METRIC',value:'0',sub:'',color:'var(--text)',note:''},
+  trendPt:{d:'',v:5}
+};
+
+const app={
+  go(id){state.screen=id;render();save();},
+  toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';render();save();},
+  live(path,v,labelId,suffix){setPath(state,path,+v);const el=document.getElementById(labelId);if(el)el.textContent=v+(suffix||'');save();},
+  addObj(path,key){const a=getPath(state,path);if(Array.isArray(a)){const o=structuredClone(TMPL[key]);if('id' in o)o.id='i'+Date.now();a.push(o);}render();save();},
+  addStr(path){const a=getPath(state,path);if(Array.isArray(a))a.push('');render();save();},
+  del(path,i){const a=getPath(state,path);if(Array.isArray(a))a.splice(i,1);render();save();},
+  toggleBool(path){setPath(state,path,!getPath(state,path));render();save();},
+  setProg(i,v){state.modules[i].progress=Math.max(0,Math.min(100,v));render();save();},
+  cycleInsightTag(i){const o=[['PATTERN','--accent2'],['WIN','--good'],['RISK','--bad']];const it=state.insights[i];let x=o.findIndex(s=>s[0]===it.tag);x=(x+1)%3;it.tag=o[x][0];render();save();},
+  cycleModuleCat(i){const o=[['FOCUS','--accent2'],['PRESSURE','--warn'],['CONFIDENCE','--accent'],['RESILIENCE','--good'],['MOTIVATION','--bad']];const m=state.modules[i];let x=o.findIndex(s=>s[0]===m.cat);x=(x+1)%o.length;m.cat=o[x][0];m.catTok=o[x][1];render();save();},
+  cycleStatus(i){const o=['good','watch','risk'];const r=state.roster[i];r.status=o[(o.indexOf(r.status)+1)%3];render();save();},
+  cycleResult(i){const o=['W','L','—'];const m=state.matches[i];m.result=o[(o.indexOf(m.result)+1)%3];render();save();},
+  cycleType(i){const m=state.matches[i];m.type=m.type==='MATCH'?'PRACTICE':'MATCH';render();save();},
+  regenInsight(){state.insightIdx=(state.insightIdx+1)%state.insights.length;render();save();}, // ponytail: simulated AI = rotate canned insights
+  newMatch(){const id='x'+Date.now();const o=structuredClone(TMPL.match);o.id=id;state.matches.unshift(o);state.matchSel=id;render();save();},
+  delMatch(id){if(state.matches.length<=1){alert('Keep at least one log.');return;}if(!confirm('Delete this log?'))return;state.matches=state.matches.filter(m=>m.id!==id);if(state.matchSel===id)state.matchSel=state.matches[0].id;render();save();},
+  selM(id){state.matchSel=id;render();save();},
+  reset(){if(!confirm('Restore demo data and discard your changes?'))return;state=structuredClone(DEFAULT);render();save();}
+};
+document.addEventListener('input',e=>{const el=e.target,k=el.getAttribute&&el.getAttribute('data-e');if(!k)return;setPath(state,k,el.textContent);save();});
+
+function render(){
+  const accent=ACCENT, light=state.theme==='light', accentInk=light?shade(accent,0.30):accent;
+  const screen=state.screen, A=state.athlete, co=state.coach;
+  const ed=p=>`contenteditable="true" data-e="${p}"`;
+  const tint=tok=>"font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:0.08em;padding:4px 9px;border-radius:6px;white-space:nowrap;color:var("+tok+");background:color-mix(in srgb, var("+tok+") 14%, transparent);border:1px solid color-mix(in srgb, var("+tok+") 32%, transparent);";
+  const delS=(path,i)=>`<span class="del" onclick="app.del('${path}',${i})">✕</span>`;
+  const statusTok=s=>s==='good'?'--good':s==='watch'?'--warn':'--bad';
+
+  const tabs=[['today','01','Today'],['modules','02','Train'],['matches','03','Match Log'],['insights','04','Insights'],['profile','05','Profile'],['team','06','Team']];
+  const nav=tabs.map(([id,n,l])=>{const a=id===screen;const ts="flex:none;display:flex;align-items:center;gap:8px;padding:15px 2px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid "+(a?'var(--accent-ink)':'transparent')+";color:"+(a?'var(--text)':'var(--faint)')+";transition:color .15s;";const ns="font-family:'JetBrains Mono',monospace;font-size:10px;color:"+(a?'var(--accent-ink)':'var(--ghost)')+";";return `<div data-ht onclick="app.go('${id}')" style="${ts}"><span style="${ns}">${n}</span><span>${l}</span></div>`;}).join('');
+
+  const bar=(v,tok,h)=>`<div style="height:${h||7}px;border-radius:6px;background:var(--inset);overflow:hidden;"><div style="height:100%;width:${Math.max(0,Math.min(100,num(v)))}%;border-radius:6px;background:var(${tok});"></div></div>`;
+  const trendChart=(arr,tok,maxV)=>`<div style="display:flex;align-items:flex-end;gap:8px;height:90px;">${arr.map(p=>{const pct=Math.round((num(p.v)/(maxV||10))*100);return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;"><div style="width:100%;border-radius:5px 5px 2px 2px;height:${pct}%;background:var(${tok});opacity:.85;"></div><span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--faint);">${p.d}</span></div>`;}).join('')}</div>`;
+
+  // ---------- TODAY ----------
+  const ins=state.insights[state.insightIdx]||state.insights[0];
+  const insI=state.insightIdx;
+  const recMod=state.modules.find(m=>m.title===ins.module)||state.modules[0];
+  const today=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div style="flex:2;min-width:320px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface));border:1px solid var(--border);border-radius:20px;padding:clamp(22px,3vw,32px);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--faint);">DAILY INSIGHT · AI</span><span class="cyc" style="${tint(ins.tag==='WIN'?'--good':ins.tag==='RISK'?'--bad':'--accent2')}" onclick="app.cycleInsightTag(${insI})">${ins.tag}</span><span style="flex:1;"></span><button class="btn" onclick="app.regenInsight()">↻ regenerate</button></div>
+        <h1 style="margin:0 0 14px;font-size:clamp(22px,3vw,32px);font-weight:900;letter-spacing:-0.02em;line-height:1.12;max-width:24ch;text-wrap:balance;color:var(--text);" ${ed('insights.'+insI+'.title')}>${ins.title}</h1>
+        <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:var(--text2);max-width:62ch;" ${ed('insights.'+insI+'.body')}>${ins.body}</p>
+        <div style="padding:14px 16px;background:var(--inset);border-left:3px solid var(--accent-ink);border-radius:0 10px 10px 0;display:flex;gap:12px;align-items:flex-start;"><span style="font-size:16px;">🎯</span><div style="flex:1;"><span style="font-weight:800;color:var(--text);font-size:13px;">Today’s move: </span><span style="font-size:14px;color:var(--text2);line-height:1.5;" ${ed('insights.'+insI+'.tip')}>${ins.tip}</span></div></div>
+      </div>
+      <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:18px;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.16em;color:var(--faint);margin-bottom:10px;">CURRENT STREAK</div>
+          <div style="font-size:52px;font-weight:900;letter-spacing:-0.03em;line-height:1;color:var(--accent-ink);">${A.streak}</div>
+          <div style="font-size:13px;color:var(--dim);margin-top:6px;">days logged in a row 🔥</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:16px;">QUICK CHECK-IN</div>
+          ${[['mood','Mood','--accent'],['energy','Energy','--accent2'],['pressure','Pressure','--warn']].map(([k,l,t])=>`<div style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;margin-bottom:7px;"><span style="font-weight:700;font-size:13px;color:var(--text);">${l}</span><span id="chk-${k}" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(${t});font-size:14px;">${state.check[k]}/10</span></div><input type="range" min="0" max="10" value="${state.check[k]}" oninput="app.live('check.${k}',this.value,'chk-${k}','/10')" style="width:100%;height:6px;cursor:pointer;accent-color:var(${t});"></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);">RECOMMENDED FOR TODAY</div><span onclick="app.go('modules')" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-ink);cursor:pointer;">ALL MODULES →</span></div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;"><div style="width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(${recMod.catTok}) 16%,transparent);border:1px solid color-mix(in srgb,var(${recMod.catTok}) 32%,transparent);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;">🧠</div><div style="flex:1;min-width:200px;"><div style="font-size:17px;font-weight:800;color:var(--text);">${recMod.title}</div><div style="font-size:13.5px;color:var(--dim);margin-top:3px;">${recMod.desc}</div></div><span style="${tint(recMod.catTok)}">${recMod.cat} · ${recMod.mins}m</span><button class="btn btn-p" onclick="app.go('modules')">Start →</button></div>
+    </div>
+  </div>`;
+
+  // ---------- MODULES ----------
+  const cats=['ALL','FOCUS','PRESSURE','CONFIDENCE','RESILIENCE','MOTIVATION'];
+  const doneCount=state.modules.filter(m=>num(m.progress)>=100).length;
+  const modules=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">BUILT BY SPORT PSYCHOLOGISTS</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Mental Training</h1></div><div style="text-align:right;"><div style="font-size:30px;font-weight:900;color:var(--accent-ink);line-height:1;">${doneCount}<span style="color:var(--faint);font-size:20px;">/${state.modules.length}</span></div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-top:6px;">COMPLETED</div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">${state.modules.map((m,i)=>{const p=num(m.progress);const done=p>=100;return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:13px;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;"><span class="cyc" style="${tint(m.catTok)}" onclick="app.cycleModuleCat(${i})">${m.cat}</span><div style="display:flex;align-items:center;gap:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);"><span ${ed('modules.'+i+'.mins')}>${m.mins}</span>m</span>${delS('modules',i)}</div></div><div style="font-size:17px;font-weight:800;color:var(--text);line-height:1.2;" ${ed('modules.'+i+'.title')} data-ph="Module title">${m.title}</div><div style="font-size:13.5px;color:var(--text2);line-height:1.5;flex:1;" ${ed('modules.'+i+'.desc')} data-ph="What it trains…">${m.desc}</div><div><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);">PROGRESS</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:${done?'var(--good)':'var(--dim)'};">${p}%${done?' ✓':''}</span></div>${bar(p,done?'--good':m.catTok)}</div><div style="display:flex;gap:8px;">${done?`<button class="btn" style="flex:1;" onclick="app.setProg(${i},0)">↺ Restart</button>`:`<button class="btn btn-p" style="flex:1;" onclick="app.setProg(${i},${Math.min(100,p+25)})">${p===0?'Start session':'Continue'} →</button>`}</div></div>`;}).join('')}<div style="display:flex;align-items:center;"><button class="addbtn" onclick="app.addObj('modules','module')">+ module · tap tag to set category</button></div></div>
+  </div>`;
+
+  // ---------- MATCH LOG ----------
+  const Mt=selMatch(), xi=mIdx();
+  const sld=(k,l,t)=>`<div style="flex:1;min-width:120px;"><div style="display:flex;justify-content:space-between;margin-bottom:7px;"><span style="font-weight:700;font-size:13px;color:var(--text);">${l}</span><span id="ms-${k}" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(${t});font-size:14px;">${Mt[k]}/10</span></div><input type="range" min="0" max="10" value="${Mt[k]}" oninput="app.live('matches.${xi}.${k}',this.value,'ms-${k}','/10')" style="width:100%;height:6px;cursor:pointer;accent-color:var(${t});"></div>`;
+  const resTok=r=>r==='W'?'--good':r==='L'?'--bad':'--dim';
+  const matches=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">STRUCTURED REFLECTION · click any text to edit</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Match Log</h1></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:250px;max-width:340px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;">
+        ${state.matches.map(m=>{const sel=m.id===state.matchSel;const rs="display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:9px;cursor:pointer;margin-bottom:2px;"+(sel?"background:var(--surface3);":"");return `<div data-hr style="${rs}"><div onclick="app.selM('${m.id}')" style="width:34px;height:34px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:13px;color:var(${resTok(m.result)});background:color-mix(in srgb,var(${resTok(m.result)}) 13%,transparent);">${m.result}</div><div onclick="app.selM('${m.id}')" style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.opponent||'Untitled'}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);margin-top:3px;">${m.type} · ${m.date||'—'}</div></div>${m.shared?'<span title="shared with coach" style="color:var(--accent-ink);font-size:12px;">↗</span>':''}<span class="del" onclick="app.delMatch('${m.id}')">✕</span></div>`;}).join('')}
+        <button class="addbtn" style="width:100%;justify-content:center;margin-top:6px;" onclick="app.newMatch()">+ NEW LOG</button>
+      </div>
+      <div style="flex:2.2;min-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(22px,3.5vw,40px);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;"><span class="cyc" style="${tint('--accent2')}" onclick="app.cycleType(${xi})">${Mt.type}</span><span class="cyc" style="${tint(resTok(Mt.result))}" onclick="app.cycleResult(${xi})">RESULT ${Mt.result}</span><span class="cyc" onclick="app.toggleBool('matches.${xi}.shared')" style="${tint(Mt.shared?'--accent':'--ghost')}">${Mt.shared?'↗ SHARED WITH COACH':'PRIVATE'}</span></div>
+        <h2 style="margin:0 0 6px;font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-0.02em;color:var(--text);" ${ed('matches.'+xi+'.opponent')} data-ph="Opponent / session…">${Mt.opponent||''}</h2>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:22px;font-size:13.5px;"><span style="color:var(--dim);">📅 <span style="color:var(--text2);font-weight:600;" ${ed('matches.'+xi+'.date')} data-ph="Date">${Mt.date||''}</span></span><span style="color:var(--dim);">🎾 <span style="color:var(--text2);font-weight:600;" ${ed('matches.'+xi+'.score')} data-ph="Score / duration">${Mt.score||''}</span></span><span style="color:var(--dim);">⚡ <span style="color:var(--text2);font-weight:600;" ${ed('matches.'+xi+'.mood')} data-ph="Mood">${Mt.mood||''}</span></span></div>
+        <div style="background:var(--inset);border:1px solid var(--border3);border-radius:12px;padding:18px;margin-bottom:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--faint);margin-bottom:14px;">SELF-RATINGS</div><div style="display:flex;gap:20px;flex-wrap:wrap;">${sld('focus','Focus','--accent2')}${sld('pressure','Pressure','--warn')}${sld('confidence','Confidence','--accent')}</div></div>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:24px;">
+          <div style="flex:1;min-width:200px;"><div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">✅ What went well</div><div style="display:flex;flex-direction:column;gap:9px;">${Mt.wentWell.map((w,j)=>`<div style="display:flex;gap:10px;font-size:14.5px;color:var(--text2);line-height:1.5;align-items:flex-start;"><span style="color:var(--good);">●</span><span style="flex:1;" ${ed('matches.'+xi+'.wentWell.'+j)} data-ph="…">${w}</span><span class="del" onclick="app.del('matches.${xi}.wentWell',${j})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:4px;" onclick="app.addStr('matches.${xi}.wentWell')">+ add</button></div></div>
+          <div style="flex:1;min-width:200px;"><div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">🔧 To improve</div><div style="display:flex;flex-direction:column;gap:9px;">${Mt.toImprove.map((w,j)=>`<div style="display:flex;gap:10px;font-size:14.5px;color:var(--text2);line-height:1.5;align-items:flex-start;"><span style="color:var(--warn);">●</span><span style="flex:1;" ${ed('matches.'+xi+'.toImprove.'+j)} data-ph="…">${w}</span><span class="del" onclick="app.del('matches.${xi}.toImprove',${j})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:4px;" onclick="app.addStr('matches.${xi}.toImprove')">+ add</button></div></div>
+        </div>
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:10px;">📝 Reflection</div>
+        <p style="margin:0;font-size:15.5px;line-height:1.7;color:var(--text2);max-width:64ch;" ${ed('matches.'+xi+'.notes')} data-ph="What actually happened in your head out there?">${Mt.notes||''}</p>
+      </div>
+    </div>
+  </div>`;
+
+  // ---------- INSIGHTS ----------
+  const insights=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">PATTERNS OVER TIME</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Insights</h1></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      ${[['focus','FOCUS · 6 WEEKS','--accent2'],['confidence','CONFIDENCE · 6 WEEKS','--accent'],['pressure','PRESSURE · 6 WEEKS','--warn']].map(([k,l,t])=>`<div style="flex:1;min-width:240px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-bottom:16px;">${l}</div>${trendChart(state.trends[k],t)}</div>`).join('')}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">${state.insights.map((it,i)=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;"><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;"><span class="cyc" style="${tint(it.tag==='WIN'?'--good':it.tag==='RISK'?'--bad':'--accent2')}" onclick="app.cycleInsightTag(${i})">${it.tag}</span><div style="flex:1;font-size:17px;font-weight:800;color:var(--text);" ${ed('insights.'+i+'.title')} data-ph="Insight…">${it.title}</div>${delS('insights',i)}</div><div style="font-size:14px;color:var(--text2);line-height:1.55;margin-bottom:12px;" ${ed('insights.'+i+'.body')} data-ph="What the data shows…">${it.body}</div><div style="padding:12px 14px;background:var(--inset);border-left:3px solid var(--accent-ink);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--text2);"><span style="font-weight:800;color:var(--text);">→ </span><span ${ed('insights.'+i+'.tip')} data-ph="Recommended action…">${it.tip}</span></div></div>`).join('')}<button class="addbtn" onclick="app.addObj('insights','insight')">+ insight</button></div>
+  </div>`;
+
+  // ---------- PROFILE ----------
+  const avg=Math.round(state.profile.reduce((a,b)=>a+num(b.score),0)/(state.profile.length||1));
+  const profile=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(20px,3vw,28px);">
+      <div style="width:72px;height:72px;border-radius:18px;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:24px;color:var(--accent-ink);flex:none;">${A.initials}</div>
+      <div style="flex:1;min-width:200px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:6px;" ${ed('athlete.sport')}>${A.sport}</div><h1 style="margin:0 0 4px;font-size:clamp(24px,3vw,32px);font-weight:900;letter-spacing:-0.02em;color:var(--text);" ${ed('athlete.name')}>${A.name}</h1><div style="font-size:14px;color:var(--dim);">Mental performance level · <span ${ed('athlete.level')}>${A.level}</span></div></div>
+      <div style="text-align:center;flex:none;"><div style="font-size:44px;font-weight:900;color:var(--accent-ink);line-height:1;">${avg}</div><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.12em;color:var(--faint);margin-top:4px;">MENTAL INDEX</div></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:20px;">MENTAL SKILLS PROFILE · from your assessment + logs</div>
+      <div style="display:flex;flex-direction:column;gap:18px;">${state.profile.map((s,i)=>`<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px;"><span style="font-weight:700;font-size:14.5px;color:var(--text);" ${ed('profile.'+i+'.label')} data-ph="Skill">${s.label}</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(${s.tok});" ${ed('profile.'+i+'.score')}>${s.score}</span>${delS('profile',i)}</span></div>${bar(s.score,s.tok,9)}</div>`).join('')}</div>
+      <button class="addbtn" style="margin-top:18px;" onclick="app.addObj('profile','profile')">+ skill</button>
+    </div>
+  </div>`;
+
+  // ---------- TEAM ----------
+  const team=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">COACH VIEW · ${co.name}</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Team Dashboard</h1></div><div style="display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid var(--border);border-radius:999px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--accent);animation:livepulse 1.8s infinite;"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.1em;color:var(--dim);">LIVE ROSTER</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;">${state.teamTrends.map((m,i)=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;"><div style="position:absolute;top:10px;right:10px;">${delS('teamTrends',i)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-bottom:12px;padding-right:16px;" ${ed('teamTrends.'+i+'.label')}>${m.label}</div><div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:32px;font-weight:900;letter-spacing:-0.02em;color:${m.color};" ${ed('teamTrends.'+i+'.value')}>${m.value}</span><span style="font-size:13px;color:var(--dim);font-weight:600;" ${ed('teamTrends.'+i+'.sub')} data-ph="sub">${m.sub}</span></div><div style="font-size:12px;color:var(--dim);margin-top:8px;" ${ed('teamTrends.'+i+'.note')} data-ph="note">${m.note}</div></div>`).join('')}</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-top:4px;">ROSTER · tap status dot to change · early-warning flags surfaced from shared logs</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">${state.roster.map((r,i)=>{const tk=statusTok(r.status);return `<div style="background:var(--surface);border:1px solid ${r.status==='risk'?'color-mix(in srgb,var(--bad) 40%,var(--border))':'var(--border)'};border-radius:16px;padding:20px;"><div style="display:flex;align-items:center;gap:12px;margin-bottom:${r.flag?'14px':'4px'};"><div style="width:40px;height:40px;border-radius:11px;background:var(--surface3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;color:var(--accent-ink);flex:none;" ${ed('roster.'+i+'.initials')} data-ph="XX">${r.initials}</div><div style="flex:1;"><div style="font-weight:700;font-size:15px;color:var(--text);" ${ed('roster.'+i+'.name')} data-ph="Name">${r.name}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);margin-top:3px;" ${ed('roster.'+i+'.trend')} data-ph="trend">${r.trend}</div></div><span class="cyc" onclick="app.cycleStatus(${i})" title="status" style="width:13px;height:13px;border-radius:50%;flex:none;background:var(${tk});box-shadow:0 0 0 4px color-mix(in srgb,var(${tk}) 18%,transparent);"></span>${delS('roster',i)}</div>${(r.flag||r.status!=='good')?`<div style="display:flex;gap:9px;align-items:flex-start;padding:11px 13px;background:var(--danger-bg);border:1px solid var(--danger-bd);border-radius:10px;"><span style="color:var(--bad);font-size:14px;line-height:1.2;">⚠</span><span style="font-size:13px;color:var(--danger-body);line-height:1.45;flex:1;" ${ed('roster.'+i+'.flag')} data-ph="Early-warning note…">${r.flag}</span></div>`:''}</div>`;}).join('')}<div style="display:flex;align-items:center;"><button class="addbtn" onclick="app.addObj('roster','roster')">+ athlete</button></div></div>
+  </div>`;
+
+  const screens={today,modules,matches,insights,profile,team};
+  const shellStyle="min-height:100vh;display:flex;flex-direction:column;background:var(--bg);--accent:"+accent+";--accent-ink:"+accentInk+";";
+  const themeIcon=light?'☾':'☀';
+
+  const html=`
+  <div style="${shellStyle}" data-theme="${state.theme}">
+    <header style="position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(16px,4vw,40px);background:var(--header);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:13px;"><div style="width:34px;height:34px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#06100D;">◑</div><div style="display:flex;flex-direction:column;line-height:1;gap:4px;"><div style="font-weight:900;font-size:18px;letter-spacing:0.06em;color:var(--text);">CORTEX</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.2em;color:var(--faint);">MENTAL PERFORMANCE OS</div></div></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div data-hb onclick="app.toggleTheme()" style="width:38px;height:38px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dim);font-size:15px;">${themeIcon}</div>
+        <span onclick="app.reset()" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);cursor:pointer;">↺ reset</span>
+        <div style="display:flex;align-items:center;gap:11px;padding:6px 12px 6px 6px;border:1px solid var(--border);border-radius:999px;"><div style="width:34px;height:34px;border-radius:50%;border:2px solid var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;color:var(--accent-ink);">${A.initials}</div><div style="display:flex;flex-direction:column;line-height:1.1;gap:3px;padding-right:2px;"><span style="font-weight:700;font-size:13px;color:var(--text);">${A.name}</span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.1em;color:var(--faint);">ATHLETE</span></div></div>
+      </div>
+    </header>
+    <nav class="nrail" style="position:sticky;top:72px;z-index:20;display:flex;gap:clamp(14px,3vw,30px);padding:0 clamp(16px,4vw,40px);background:var(--header);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);overflow-x:auto;">${nav}</nav>
+    <main style="flex:1;width:100%;max-width:1200px;margin:0 auto;padding:clamp(20px,3.5vw,40px) clamp(16px,4vw,40px) 90px;">${screens[screen]}</main>
+  </div>`;
+  document.getElementById('root').innerHTML=html;
+}
+render();
+</script>
+</body>
+</html>
